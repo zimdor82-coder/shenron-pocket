@@ -1,0 +1,1992 @@
+```html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ShenronPocket - Dragon Radar Virtuel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --shell-main: #10b981;
+            --shell-dark: #047857;
+            --shell-light: #6ee7b7;
+            --shell-accent: #fbbf24;
+            --radar-bg: #064e3b;
+            --radar-grid: rgba(52, 211, 153, 0.18);
+            --radar-ink: #a7f3d0;
+            --radar-gold: #fde047;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: radial-gradient(circle at top, #0f172a, #020617);
+            min-height: 100dvh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: #f8fafc;
+        }
+
+        /* Boîtier inspiré du Dragon Radar / Capsule Corp */
+        .radar-shell {
+            position: relative;
+            width: min(95vw, 400px);
+            height: min(95dvh, 710px);
+            background: radial-gradient(circle at 28% 18%, var(--shell-light), var(--shell-main) 45%, var(--shell-dark) 95%);
+            border-radius: 48% 48% 45% 45% / 50% 50% 45% 45%;
+            box-shadow:
+                inset 0 8px 20px rgba(255, 255, 255, 0.5),
+                inset 0 -18px 30px rgba(0, 0, 0, 0.45),
+                0 25px 55px rgba(0, 0, 0, 0.75);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 26px 20px 30px;
+            border: 3px solid rgba(255, 255, 255, 0.35);
+            transition: background 0.4s ease;
+        }
+
+        /* Bouton poussoir supérieur emblématique du Dragon Radar */
+        .radar-top-clicker {
+            position: absolute;
+            top: -18px;
+            width: 44px;
+            height: 22px;
+            background: linear-gradient(180deg, #f8fafc, #94a3b8);
+            border-radius: 10px 10px 2px 2px;
+            border: 3px solid #334155;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+            cursor: pointer;
+            z-index: 5;
+            transition: transform 0.1s ease;
+        }
+        .radar-top-clicker:active {
+            transform: translateY(4px);
+        }
+
+        /* Lunette métallique autour de l'écran Radar */
+        .screen-bezel {
+            width: 92%;
+            background: linear-gradient(145deg, #e2e8f0, #94a3b8);
+            border-radius: 32px;
+            padding: 11px;
+            box-shadow:
+                inset 0 3px 6px rgba(255, 255, 255, 0.8),
+                inset 0 -3px 8px rgba(15, 23, 42, 0.4),
+                0 8px 18px rgba(0, 0, 0, 0.35);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 2px solid #475569;
+        }
+
+        /* Écran Dragon Radar Émeraude Rétro-Moderne */
+        .radar-screen {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1.08;
+            background-color: var(--radar-bg);
+            background-image:
+                linear-gradient(var(--radar-grid) 1px, transparent 1px),
+                linear-gradient(90deg, var(--radar-grid) 1px, transparent 1px),
+                radial-gradient(circle at center, rgba(16, 185, 129, 0.25) 0%, transparent 72%);
+            background-size: 18px 18px, 18px 18px, 100% 100%;
+            border-radius: 20px;
+            border: 4px solid #022c22;
+            box-shadow:
+                inset 0 0 24px rgba(0, 0, 0, 0.75),
+                0 0 12px rgba(16, 185, 129, 0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: background-color 0.4s ease;
+        }
+
+        /* Mode Veilleuse / Nuit étoilée */
+        .radar-screen.lights-off {
+            background-color: #030712;
+            background-image: radial-gradient(circle at center, rgba(250, 204, 21, 0.12) 0%, transparent 70%);
+        }
+
+        /* Cercles concentriques du Dragon Radar en arrière-plan */
+        .radar-rings {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.22;
+        }
+        .radar-rings::before {
+            content: '';
+            width: 52%;
+            height: 52%;
+            border: 1.5px solid #34d399;
+            border-radius: 50%;
+            position: absolute;
+        }
+        .radar-rings::after {
+            content: '';
+            width: 84%;
+            height: 84%;
+            border: 1.5px dashed #34d399;
+            border-radius: 50%;
+            position: absolute;
+        }
+
+        .manga-title {
+            font-family: 'Bangers', cursive;
+            letter-spacing: 1.5px;
+        }
+
+        .pixel-font {
+            font-family: 'VT323', monospace;
+            letter-spacing: 0.4px;
+        }
+
+        /* Icônes d'actions sur l'écran Radar */
+        .menu-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3px 2px;
+            border-radius: 8px;
+            color: #6ee7b7;
+            opacity: 0.65;
+            transition: all 0.15s ease;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+
+        .menu-icon.active {
+            opacity: 1;
+            color: #fde047;
+            background: rgba(253, 224, 71, 0.16);
+            border-color: #fde047;
+            transform: scale(1.06);
+            box-shadow: 0 0 8px rgba(253, 224, 71, 0.35);
+        }
+
+        /* Animations Manga & Shenron */
+        @keyframes dragonFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-7px) rotate(1.5deg); }
+        }
+
+        @keyframes ballPulse {
+            0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 6px #f59e0b); }
+            25% { transform: scale(1.04) rotate(-5deg); filter: drop-shadow(0 0 14px #fde047); }
+            75% { transform: scale(1.04) rotate(5deg); filter: drop-shadow(0 0 14px #fde047); }
+        }
+
+        @keyframes auraGlow {
+            0%, 100% { opacity: 0.45; transform: scale(0.96); }
+            50% { opacity: 0.85; transform: scale(1.06); }
+        }
+
+        @keyframes floatZzz {
+            0% { transform: translate(0, 0) scale(0.8); opacity: 0; }
+            35% { opacity: 1; }
+            100% { transform: translate(16px, -26px) scale(1.25); opacity: 0; }
+        }
+
+        @keyframes popItem {
+            0% { transform: translateY(0) scale(0.6); opacity: 1; }
+            100% { transform: translateY(-38px) scale(1.3); opacity: 0; }
+        }
+
+        @keyframes shakeAngry {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+
+        @keyframes wishFlash {
+            0% { opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .anim-dragon { animation: dragonFloat 2.1s ease-in-out infinite; }
+        .anim-ball { animation: ballPulse 1.8s ease-in-out infinite; transform-origin: center; }
+        .anim-aura { animation: auraGlow 1.5s ease-in-out infinite; transform-origin: center; }
+        .anim-angry { animation: shakeAngry 0.22s linear infinite; }
+        .zzz-1 { animation: floatZzz 2.2s ease-out infinite; }
+        .zzz-2 { animation: floatZzz 2.2s ease-out 0.9s infinite; }
+        .fx-pop { animation: popItem 1.05s ease-out forwards; }
+        .wish-flash-active { animation: wishFlash 2.2s ease-in-out forwards; }
+
+        /* Boutons physiques A / B / C */
+        .hardware-btn-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            width: 100%;
+            padding-top: 2px;
+        }
+
+        .hw-btn-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .hw-btn {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #fef08a, #f59e0b 65%, #b45309 100%);
+            border: 3px solid #78350f;
+            box-shadow:
+                0 6px 0 #78350f,
+                0 10px 18px rgba(0, 0, 0, 0.45),
+                inset 0 3px 6px rgba(255, 255, 255, 0.75);
+            cursor: pointer;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #451a03;
+            font-weight: 800;
+            font-size: 16px;
+        }
+
+        .hw-btn:active {
+            transform: translateY(5px);
+            box-shadow:
+                0 1px 0 #78350f,
+                0 3px 6px rgba(0, 0, 0, 0.35),
+                inset 0 2px 4px rgba(255, 255, 255, 0.5);
+        }
+
+        .hw-btn-middle {
+            transform: translateY(10px);
+        }
+        .hw-btn-middle:active {
+            transform: translateY(15px);
+        }
+
+        .hw-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.95);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .hw-label-middle {
+            margin-top: 10px;
+        }
+
+        /* Barres de statistiques Radar */
+        .stat-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: rgba(2, 44, 34, 0.75);
+            border: 1px solid #34d399;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .stat-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #fde047);
+            transition: width 0.3s ease;
+        }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #34d399; border-radius: 2px; }
+    </style>
+</head>
+<body>
+
+    <!-- Boîtier Dragon Radar -->
+    <main id="radarShell" class="radar-shell">
+        <!-- Bouton supérieur du Dragon Radar (fait biper le radar et attire l'attention de Shenron) -->
+        <button id="topRadarClicker" class="radar-top-clicker" aria-label="Impulsion Radar" title="Impulsion Radar"></button>
+
+        <!-- En-tête Capsule Corp / Shenron -->
+        <div class="w-full flex items-center justify-between px-3">
+            <button id="btnSound" aria-label="Son" class="w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 active:scale-95 flex items-center justify-center text-white border border-white/25 shadow transition">
+                <span id="soundIcon" class="text-sm">🔊</span>
+            </button>
+
+            <div class="flex flex-col items-center">
+                <span class="manga-title text-xl text-yellow-300 drop-shadow-[0_2px_2px_rgba(0,0,0,0.75)]">SHENRON RADAR</span>
+                <div class="flex items-center gap-1.5 -mt-1">
+                    <span class="px-1.5 py-0.2 rounded-full bg-black/30 text-[9px] font-bold text-emerald-200 uppercase tracking-wider border border-emerald-400/30" id="stageHeaderBadge">Boule ★</span>
+                    <span class="px-1.5 py-0.2 rounded-full bg-amber-500/30 text-[9px] font-bold text-yellow-200 uppercase tracking-wider border border-yellow-400/40" id="growthHeaderBadge">Niv. 1</span>
+                </div>
+            </div>
+
+            <button id="btnHelp" aria-label="Guide" class="w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 active:scale-95 flex items-center justify-center text-yellow-300 font-bold text-xs border border-white/25 shadow transition">
+                ?
+            </button>
+        </div>
+
+        <!-- Lunette & Écran Radar -->
+        <div class="screen-bezel">
+            <div id="radarScreen" class="radar-screen">
+                <div class="radar-rings"></div>
+
+                <!-- Barre supérieure d'icônes d'actions (4 icônes) -->
+                <div class="grid grid-cols-4 gap-1 px-1.5 pt-1.5 pb-1 border-b border-emerald-400/25 bg-black/20 z-10">
+                    <div class="menu-icon" data-menu="0" onclick="selectAndTriggerMenu(0)">
+                        <span class="text-base leading-none">🍜</span>
+                        <span class="pixel-font text-[11px] font-bold leading-none mt-0.5">Manger</span>
+                    </div>
+                    <div class="menu-icon" data-menu="1" onclick="selectAndTriggerMenu(1)">
+                        <span class="text-base leading-none">🐉</span>
+                        <span class="pixel-font text-[11px] font-bold leading-none mt-0.5">Combat</span>
+                    </div>
+                    <div class="menu-icon" data-menu="2" onclick="selectAndTriggerMenu(2)">
+                        <span class="text-base leading-none">✨</span>
+                        <span class="pixel-font text-[11px] font-bold leading-none mt-0.5">Laver</span>
+                    </div>
+                    <div class="menu-icon" data-menu="3" onclick="selectAndTriggerMenu(3)">
+                        <span class="text-base leading-none">🌙</span>
+                        <span class="pixel-font text-[11px] font-bold leading-none mt-0.5">Dormir</span>
+                    </div>
+                </div>
+
+                <!-- Zone centrale interactive -->
+                <div id="radarMainArea" class="relative flex-1 w-full flex flex-col items-center justify-center overflow-hidden px-2">
+
+                    <!-- HUD Supérieur (Zénis, Humeur, Puissance) -->
+                    <div class="absolute top-1 left-2 right-2 flex justify-between items-center pixel-font text-sm font-bold text-emerald-200 pointer-events-none z-10">
+                        <span id="hudCoins" class="text-yellow-300">🟡 80 Z</span>
+                        <span id="hudMoodText" class="text-xs uppercase px-1.5 py-0.2 rounded bg-emerald-950/80 border border-emerald-400/30 text-emerald-200">Calme</span>
+                        <span id="hudPower" class="text-amber-300">⚡100</span>
+                    </div>
+
+                    <!-- Vue Principale : Mini Shenron -->
+                    <div id="viewCreature" class="relative w-full h-full flex flex-col items-center justify-center pt-3">
+                        <!-- Ciel étoilé & 7 Dragon Balls si lumière éteinte -->
+                        <div id="nightOverlay" class="hidden absolute inset-0 pointer-events-none">
+                            <span class="absolute top-7 left-5 text-yellow-300 text-xs animate-pulse">🟠★</span>
+                            <span class="absolute top-10 right-6 text-yellow-300 text-xs animate-pulse">🟠★★</span>
+                            <span class="absolute bottom-14 left-6 text-yellow-200 text-xs opacity-70">✦</span>
+                            <span class="absolute top-16 left-12 text-yellow-200 text-xs opacity-60">✦</span>
+                            <span class="absolute bottom-12 right-8 text-yellow-300 text-xs animate-pulse">🟠★★★</span>
+                        </div>
+
+                        <!-- Flash doré lors de l'invocation d'un Vœu -->
+                        <div id="wishFlashOverlay" class="hidden absolute inset-0 bg-gradient-to-t from-amber-400 via-yellow-200 to-white z-40 pointer-events-none flex flex-col items-center justify-center text-slate-900">
+                            <span class="text-4xl mb-1">⚡🐉⚡</span>
+                            <span class="manga-title text-2xl text-amber-800">VŒU EXAUCÉ !</span>
+                        </div>
+
+                        <!-- Alerte Maladie -->
+                        <div id="sickBadge" class="hidden absolute top-7 right-2 flex flex-col items-center animate-bounce z-10">
+                            <span class="text-lg">☠️</span>
+                            <span class="pixel-font text-[10px] font-bold bg-purple-900 text-purple-200 border border-purple-400 px-1 rounded">ÉPUISÉ</span>
+                        </div>
+
+                        <!-- Alerte Caprice / Colère -->
+                        <div id="attentionBadge" class="hidden absolute top-7 left-2 flex flex-col items-center animate-pulse z-10">
+                            <span class="text-lg">💢</span>
+                            <span class="pixel-font text-[10px] font-bold bg-red-900 text-red-200 border border-red-400 px-1 rounded">COLÈRE</span>
+                        </div>
+
+                        <!-- Calque d'effets spéciaux (flammes, ramens, éclairs, cœurs) -->
+                        <div id="fxLayer" class="absolute inset-0 pointer-events-none z-20 flex items-center justify-center"></div>
+
+                        <!-- Zone tactile de Mini Shenron -->
+                        <div id="petTouchZone" class="relative cursor-pointer active:scale-95 transition-transform flex items-center justify-center w-44 h-40">
+                            <svg id="shenronSvg" viewBox="0 0 160 150" class="w-full h-full overflow-visible">
+                                <!-- Rendu SVG Manga dynamique -->
+                            </svg>
+                        </div>
+
+                        <!-- Petits nuages de fumée / saleté au sol -->
+                        <div id="poopContainer" class="absolute bottom-1.5 right-3 flex gap-1 z-10"></div>
+
+                        <!-- Bulle de dialogue manga -->
+                        <div id="speechBubble" class="hidden absolute bottom-1 left-2 right-2 bg-emerald-950/95 text-yellow-300 border border-yellow-400/60 pixel-font text-center text-sm py-0.5 px-2 rounded shadow-lg z-30">
+                            Grrr ! J'ai faim !
+                        </div>
+                    </div>
+
+                    <!-- Vue Sous-Menu / Mini-Jeux / Boutique / Stats -->
+                    <div id="viewOverlay" class="hidden absolute inset-0 bg-[#053b2d]/95 z-30 flex flex-col justify-between p-2 text-emerald-100">
+                        <!-- Rempli dynamiquement -->
+                    </div>
+                </div>
+
+                <!-- Barre inférieure d'icônes d'actions (4 icônes) -->
+                <div class="grid grid-cols-4 gap-1 px-1.5 pb-1.5 pt-1 border-t border-emerald-400/25 bg-black/20 z-10">
+                    <div class="menu-icon" data-menu="4" onclick="selectAndTriggerMenu(4)">
+                        <span class="text-base leading-none">🫘</span>
+                        <span class="pixel-font text-[11px] font-bold leading-none mt-0.5">Soin</span>
+                    </div>
+                    <div class="menu-icon" data-menu="5" onclick="selectAndTriggerMenu(5)">
+                        <span class="text-base leading-none">🌟</span>
+                        <span class="pixel-font text-[11px] font-bold leading-none mt-0.5">Vœu/Câlin</span>
+                    </div>
+                    <div class="menu-icon" data-menu="6" onclick="selectAndTriggerMenu(6)">
+                        <span class="text-base leading-none">📊</span>
+                        <span class="pixel-font text-[11px] font-bold leading-none mt-0.5">Scouter</span>
+                    </div>
+                    <div class="menu-icon" data-menu="7" onclick="selectAndTriggerMenu(7)">
+                        <span class="text-base leading-none">💊</span>
+                        <span class="pixel-font text-[11px] font-bold leading-none mt-0.5">Capsule</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Signature Capsule Corp sous l'écran -->
+            <div class="w-full flex items-center justify-between px-2 mt-1.5 text-[10px] font-bold text-slate-700">
+                <span class="tracking-tighter">CAPSULE CORP.</span>
+                <span id="petNameDisplay" class="text-emerald-900 uppercase tracking-wider font-extrabold">MINI SHENRON</span>
+                <span>RADAR MK-II</span>
+            </div>
+        </div>
+
+        <!-- Les 3 boutons physiques A / B / C -->
+        <div class="hardware-btn-group">
+            <div class="hw-btn-wrapper">
+                <button id="hwBtnLeft" class="hw-btn" aria-label="Bouton A Sélectionner">A</button>
+                <span class="hw-label">Sélect.</span>
+            </div>
+            <div class="hw-btn-wrapper">
+                <button id="hwBtnMiddle" class="hw-btn hw-btn-middle" aria-label="Bouton B Valider">B</button>
+                <span class="hw-label hw-label-middle">Valider</span>
+            </div>
+            <div class="hw-btn-wrapper">
+                <button id="hwBtnRight" class="hw-btn" aria-label="Bouton C Retour">C</button>
+                <span class="hw-label">Retour</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modale d'aide rapide -->
+    <div id="helpModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 rounded-3xl max-w-sm w-full p-5 shadow-2xl border-2 border-yellow-400 text-slate-100">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="manga-title text-2xl text-yellow-400">GUIDE DRAGON RADAR</h2>
+                <button onclick="toggleHelp(false)" class="w-8 h-8 rounded-full bg-slate-800 font-bold text-slate-300">✕</button>
+            </div>
+            <ul class="space-y-2 text-xs leading-relaxed text-slate-300">
+                <li><strong>🍜 Manger pour Grandir :</strong> Donne des Ramens, Onigiris, Viande de Dino ou Haricots Senzu à Mini Shenron ! Plus il mange, plus sa jauge de croissance monte pour évoluer : <em>Boule ★ → Bébé Dragon → Jeune Shenron → Shenron Légendaire</em>.</li>
+                <li><strong>👀 Visage Manga Interactif :</strong> Touche directement Mini Shenron pour le caresser, le faire cracher une flamme de joie et voir ses yeux suivre ton doigt !</li>
+                <li><strong>🐉 Entraînement & Zénis :</strong> Joue à <em>Attrape les Dragon Balls</em> et au <em>Duel de Ki</em> pour gagner des Zénis.</li>
+                <li><strong>🌟 Exaucer un Vœu :</strong> Une fois adulte (Shenron Légendaire), ouvre le menu <em>Vœu/Câlin</em> pour invoquer le pouvoir des Dragon Balls !</li>
+            </ul>
+            <button onclick="toggleHelp(false)" class="mt-4 w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-sm shadow-lg">
+                C'EST PARTI !
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * SHENRONPOCKET - MOTEUR TAMAGOTCHI DRAGON BALL
+         * ============================================================================
+         */
+
+        // --- 1. SYNTHÉTISEUR AUDIO 8-BIT (WEB AUDIO API) ---
+        class DragonAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playTone(freq, type = 'square', duration = 0.08, delay = 0, vol = 0.08) {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(this.ctx.currentTime + delay);
+                    osc.stop(this.ctx.currentTime + delay + duration);
+                } catch (e) {}
+            }
+
+            radarPing() {
+                this.playTone(1320, 'sine', 0.12, 0, 0.1);
+                this.playTone(1760, 'sine', 0.18, 0.06, 0.06);
+            }
+            blip() { this.playTone(680, 'square', 0.05); }
+            confirm() {
+                this.playTone(523.25, 'square', 0.07, 0);
+                this.playTone(783.99, 'square', 0.11, 0.07);
+            }
+            cancel() {
+                this.playTone(440, 'square', 0.07, 0);
+                this.playTone(311.13, 'square', 0.1, 0.07);
+            }
+            happy() {
+                [523, 659, 784, 1046].forEach((f, i) => this.playTone(f, 'triangle', 0.09, i * 0.07, 0.12));
+            }
+            chomp() {
+                this.playTone(220, 'sawtooth', 0.06, 0);
+                this.playTone(330, 'square', 0.06, 0.09);
+                this.playTone(440, 'square', 0.07, 0.18);
+                this.playTone(587, 'triangle', 0.1, 0.27);
+            }
+            error() {
+                this.playTone(170, 'sawtooth', 0.14, 0);
+                this.playTone(130, 'sawtooth', 0.18, 0.14);
+            }
+            summonShenron() {
+                // Mélodie épique d'invocation
+                const notes = [293.66, 349.23, 440, 523.25, 587.33, 698.46, 880, 1174.66];
+                notes.forEach((n, idx) => this.playTone(n, 'sawtooth', 0.12, idx * 0.08, 0.09));
+            }
+        }
+
+        const sfx = new DragonAudio();
+
+        function vibrate(ms = 20) {
+            if (navigator.vibrate) {
+                try { navigator.vibrate(ms); } catch (e) {}
+            }
+        }
+
+        // --- 2. ÉTAT DU JEU & SAUVEGARDE ---
+        const STORAGE_KEY = 'shenron_pocket_save_v1';
+
+        const SHELL_THEMES = [
+            { id: 'radar', name: 'Radar Dragon Vert', main: '#10b981', dark: '#047857', light: '#6ee7b7', price: 0 },
+            { id: 'saiyan', name: 'Armure Saiyan Or/Bleu', main: '#2563eb', dark: '#1e3a8a', light: '#93c5fd', price: 60 },
+            { id: 'capsule', name: 'Capsule Corp Blanc', main: '#94a3b8', dark: '#475569', light: '#f8fafc', price: 80 },
+            { id: 'namek', name: 'Dragon Namek Violet', main: '#7c3aed', dark: '#4c1d95', light: '#c4b5fd', price: 100 }
+        ];
+
+        const ACCESSORIES = [
+            { id: 'none', name: 'Aucun', icon: '🚫', price: 0 },
+            { id: 'scouter', name: 'Scouter Combat', icon: '📟', price: 50 },
+            { id: 'roshi', name: 'Lunettes Tortue', icon: '🕶️', price: 70 },
+            { id: 'scarf', name: 'Écharpe Rouge', icon: '🧣', price: 60 },
+            { id: 'halo', name: 'Auréole Dorée', icon: '😇', price: 90 }
+        ];
+
+        const DEFAULT_STATE = {
+            name: 'Mini Shenron',
+            bornAt: Date.now(),
+            lastTick: Date.now(),
+            stage: 'egg', // egg (Boule 1 étoile), baby (Bébé Dragon), young (Jeune Shenron), adult (Shenron Légendaire)
+            ageMinutes: 0,
+            growthXp: 0,     // Jauge de croissance alimentée principalement par la nourriture !
+            powerLevel: 100, // Niveau de puissance (Ki)
+            coins: 80,       // Zénis
+            hunger: 75,      // 0..100
+            happiness: 80,   // 0..100
+            energy: 90,      // 0..100
+            hygiene: 90,     // 0..100
+            health: 100,     // 0..100
+            poops: 0,        // 0..3
+            isSick: false,
+            isSleeping: false,
+            lightsOff: false,
+            hasTantrum: false,
+            wishesGranted: 0,
+            equippedAcc: 'none',
+            unlockedAcc: ['none'],
+            shellTheme: 'radar',
+            unlockedShells: ['radar']
+        };
+
+        let state = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+                }
+            } catch (e) {}
+            return { ...DEFAULT_STATE, bornAt: Date.now(), lastTick: Date.now() };
+        }
+
+        function saveState() {
+            try {
+                state.lastTick = Date.now();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        // --- 3. CROISSANCE PAR LA NOURRITURE & ÉVOLUTION ---
+        // Seuils de croissance (growthXp) :
+        // 0 -> 25 XP : Boule de Cristal 1 Étoile (ou 45 sec de temps écoulé)
+        // 25 -> 120 XP : Bébé Dragon
+        // 120 -> 280 XP : Jeune Shenron
+        // 280+ XP : Shenron Légendaire (Adulte)
+        function checkEvolution(silent = false) {
+            const prevStage = state.stage;
+            const xp = state.growthXp;
+
+            if (xp >= 280) state.stage = 'adult';
+            else if (xp >= 120) state.stage = 'young';
+            else if (xp >= 25 || state.ageMinutes >= 0.75) state.stage = 'baby';
+            else state.stage = 'egg';
+
+            // Calculer la puissance Ki en fonction de la croissance et du bonheur
+            state.powerLevel = Math.round(100 + state.growthXp * 18 + state.happiness * 2 + state.wishesGranted * 1000);
+
+            if (prevStage !== state.stage && !silent) {
+                sfx.summonShenron();
+                vibrate([60, 40, 120]);
+                const messages = {
+                    baby: 'La Dragon Ball éclot ! Voici Bébé Shenron !',
+                    young: 'Il a bien mangé ! Il devient Jeune Shenron !',
+                    adult: 'INCROYABLE ! Shenron Légendaire est né !'
+                };
+                showSpeech(messages[state.stage] || 'Évolution !', 3600);
+                spawnFloatingFx('⚡', 6);
+            }
+        }
+
+        function simulateElapsedSeconds(seconds, silent = false) {
+            if (seconds <= 0) return;
+            const effectiveSec = Math.min(seconds, 43200);
+            const mins = effectiveSec / 60;
+
+            state.ageMinutes += mins;
+
+            if (state.stage === 'egg') {
+                // La boule de cristal accumule doucement de l'énergie même sans manger
+                state.growthXp += mins * 35;
+                checkEvolution(silent);
+                return;
+            }
+
+            const sleepFactor = state.isSleeping ? 0.35 : 1;
+            state.hunger = Math.max(0, state.hunger - mins * 1.1 * sleepFactor);
+            state.happiness = Math.max(0, state.happiness - mins * 0.75 * sleepFactor);
+            state.hygiene = Math.max(0, state.hygiene - mins * 0.65);
+
+            if (state.isSleeping || state.lightsOff) {
+                state.energy = Math.min(100, state.energy + mins * 2.8);
+                if (state.energy >= 100 && !state.lightsOff) {
+                    state.isSleeping = false;
+                }
+            } else {
+                state.energy = Math.max(0, state.energy - mins * 0.65);
+                if (state.energy <= 8) {
+                    state.isSleeping = true;
+                }
+            }
+
+            if (!state.isSleeping && Math.random() < mins * 0.08 && state.poops < 3) {
+                state.poops++;
+                state.hygiene = Math.max(0, state.hygiene - 15);
+            }
+
+            if (!state.isSleeping && !state.hasTantrum && state.happiness < 45 && Math.random() < mins * 0.05) {
+                state.hasTantrum = true;
+            }
+
+            if (state.hunger <= 10 || state.hygiene <= 15 || state.poops >= 2) {
+                state.health = Math.max(0, state.health - mins * 1.2);
+            } else if (state.hunger > 50 && state.hygiene > 50 && state.poops === 0 && !state.isSick) {
+                state.health = Math.min(100, state.health + mins * 0.5);
+            }
+
+            if (state.health <= 35 && !state.isSick) {
+                state.isSick = true;
+            }
+
+            checkEvolution(silent);
+        }
+
+        // Simulation hors-ligne au démarrage
+        const offlineSeconds = (Date.now() - state.lastTick) / 1000;
+        if (offlineSeconds > 2) {
+            simulateElapsedSeconds(offlineSeconds, true);
+            saveState();
+        }
+
+        // --- 4. NAVIGATION & CONTRÔLES ÉCRAN ---
+        let selectedMenuIndex = 0;
+        let currentScreen = 'main';
+        let subMenuIndex = 0;
+        let eyeLookX = 0;
+        let eyeLookY = 0;
+        let isBlinking = false;
+        let tempExpression = null; // 'happy', 'eating', 'fire', 'love', 'yuck', 'scold'
+        let expressionTimer = null;
+
+        function setTempExpression(expr, duration = 1800) {
+            tempExpression = expr;
+            renderShenronSvg();
+            clearTimeout(expressionTimer);
+            expressionTimer = setTimeout(() => {
+                tempExpression = null;
+                renderShenronSvg();
+            }, duration);
+        }
+
+        let speechTimeout = null;
+        function showSpeech(text, duration = 2300) {
+            const bubble = document.getElementById('speechBubble');
+            bubble.textContent = text;
+            bubble.classList.remove('hidden');
+            clearTimeout(speechTimeout);
+            speechTimeout = setTimeout(() => {
+                bubble.classList.add('hidden');
+            }, duration);
+        }
+
+        function spawnFloatingFx(emoji, count = 3) {
+            const layer = document.getElementById('fxLayer');
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('span');
+                el.textContent = emoji;
+                el.className = 'absolute text-xl fx-pop';
+                el.style.left = `${28 + Math.random() * 44}%`;
+                el.style.top = `${32 + Math.random() * 28}%`;
+                el.style.animationDelay = `${i * 0.14}s`;
+                layer.appendChild(el);
+                setTimeout(() => el.remove(), 1200);
+            }
+        }
+
+        function updateMenuHighlight() {
+            document.querySelectorAll('.menu-icon').forEach((el, idx) => {
+                if (idx === selectedMenuIndex && currentScreen === 'main') {
+                    el.classList.add('active');
+                } else {
+                    el.classList.remove('active');
+                }
+            });
+        }
+
+        function selectAndTriggerMenu(idx) {
+            sfx.blip();
+            vibrate(15);
+            selectedMenuIndex = idx;
+            updateMenuHighlight();
+            executeMenuAction(idx);
+        }
+
+        // --- 5. ACTIONS DU DRAGON RADAR ---
+        function executeMenuAction(idx) {
+            // Si encore une Boule de Cristal, permettre de lui transmettre du Ki (menu Manger) ou voir Scouter/Capsule
+            if (state.stage === 'egg' && ![0, 6, 7].includes(idx)) {
+                sfx.radarPing();
+                showSpeech('La Boule ★ vibre d\'énergie ! Donne-lui du Ki (Manger) !', 2200);
+                return;
+            }
+
+            if (state.lightsOff && ![3, 6, 7].includes(idx)) {
+                sfx.error();
+                showSpeech('Chut ! Allume d\'abord la veilleuse (Dormir).', 1800);
+                return;
+            }
+
+            switch (idx) {
+                case 0: openFeedMenu(); break;
+                case 1: openGamesMenu(); break;
+                case 2: performClean(); break;
+                case 3: toggleLights(); break;
+                case 4: performHeal(); break;
+                case 5: openCareOrWishMenu(); break;
+                case 6: openStatsScreen(); break;
+                case 7: openShopScreen(); break;
+            }
+        }
+
+        // Action 0 : Nourrir (Essentiel pour faire grandir Mini Shenron !)
+        function openFeedMenu() {
+            if (state.stage === 'egg') {
+                sfx.radarPing();
+                vibrate(25);
+                state.growthXp += 15;
+                spawnFloatingFx('✨', 4);
+                showSpeech('Tu transmets ton Ki à la Boule ★ !');
+                checkEvolution(false);
+                saveState();
+                updateUI();
+                return;
+            }
+
+            if (state.isSleeping) {
+                sfx.error();
+                showSpeech('Zzz... Il dort profondément !');
+                return;
+            }
+
+            currentScreen = 'feed';
+            subMenuIndex = 0;
+            renderSubMenu('FESTIN SAIYAN', [
+                { icon: '🍜', label: 'Ramen Géant', desc: '+30 Faim | +25 Croissance', action: () => feedShenron('ramen') },
+                { icon: '🍖', label: 'Viande de Dino', desc: '+45 Faim | +45 Croissance', action: () => feedShenron('meat') },
+                { icon: '🍙', label: 'Onigiri Riz', desc: '+20 Faim | +12 Croissance', action: () => feedShenron('onigiri') },
+                { icon: '🫘', label: 'Haricot Senzu', desc: '100% Faim/Énergie + Soin', action: () => feedShenron('senzu') }
+            ]);
+        }
+
+        function feedShenron(foodType) {
+            closeOverlay();
+
+            if (foodType !== 'senzu' && state.hunger >= 98) {
+                sfx.error();
+                setTempExpression('yuck');
+                showSpeech('J\'ai le ventre plein à craquer !');
+                return;
+            }
+
+            sfx.chomp();
+            vibrate([25, 30, 25]);
+
+            if (foodType === 'ramen') {
+                state.hunger = Math.min(100, state.hunger + 30);
+                state.growthXp += 25;
+                state.happiness = Math.min(100, state.happiness + 8);
+                setTempExpression('eating', 1800);
+                spawnFloatingFx('🍜', 3);
+                showSpeech('Slurp ! Trop bon ce Ramen ! (+Croissance)');
+            } else if (foodType === 'meat') {
+                state.hunger = Math.min(100, state.hunger + 45);
+                state.growthXp += 45;
+                state.happiness = Math.min(100, state.happiness + 12);
+                setTempExpression('fire', 2000);
+                spawnFloatingFx('🍖', 3);
+                showSpeech('ROAAR ! De la viande de Dino ! (++Croissance)');
+            } else if (foodType === 'onigiri') {
+                state.hunger = Math.min(100, state.hunger + 20);
+                state.growthXp += 12;
+                setTempExpression('eating', 1500);
+                spawnFloatingFx('🍙', 3);
+                showSpeech('Miam ! Un délicieux Onigiri !');
+            } else if (foodType === 'senzu') {
+                state.hunger = 100;
+                state.energy = 100;
+                state.health = 100;
+                state.isSick = false;
+                state.growthXp += 20;
+                setTempExpression('happy', 2200);
+                spawnFloatingFx('🫘', 4);
+                showSpeech('HARICOT SENZU ! Énergie au maximum !');
+            }
+
+            checkEvolution(false);
+            saveState();
+            updateUI();
+        }
+
+        // Action 2 : Nettoyer / Douche scintillante
+        function performClean() {
+            if (state.isSleeping) {
+                sfx.error();
+                showSpeech('Il dort ! Attends son réveil.');
+                return;
+            }
+            sfx.happy();
+            vibrate([20, 30, 20]);
+            const hadSmoke = state.poops > 0;
+            state.poops = 0;
+            state.hygiene = 100;
+            state.happiness = Math.min(100, state.happiness + 12);
+            setTempExpression('happy', 1800);
+            spawnFloatingFx('💧', 6);
+            showSpeech(hadSmoke ? 'Écailles propres ! Fini la fumée !' : 'Douche d\'eau sacrée rafraîchissante !');
+            saveState();
+            updateUI();
+        }
+
+        // Action 3 : Veilleuse / Dormir
+        function toggleLights() {
+            sfx.confirm();
+            vibrate(25);
+            state.lightsOff = !state.lightsOff;
+            if (state.lightsOff) {
+                state.isSleeping = true;
+                showSpeech('Les 7 Dragon Balls veillent sur lui... Zzz');
+            } else {
+                if (state.energy > 30) state.isSleeping = false;
+                showSpeech('Réveil en pleine forme !');
+            }
+            saveState();
+            updateUI();
+        }
+
+        // Action 4 : Soigner
+        function performHeal() {
+            if (!state.isSick && state.health >= 90) {
+                sfx.error();
+                setTempExpression('yuck');
+                showSpeech('Mon Ki est déjà au top !');
+                return;
+            }
+            sfx.happy();
+            vibrate([30, 40, 30]);
+            state.isSick = false;
+            state.health = 100;
+            state.energy = Math.min(100, state.energy + 25);
+            setTempExpression('happy', 1800);
+            spawnFloatingFx('💚', 4);
+            showSpeech('Élixir administré ! Shenron est guéri !');
+            saveState();
+            updateUI();
+        }
+
+        // Action 5 : Câliner, Calmer ou Exaucer un Vœu (Stade Adulte)
+        function openCareOrWishMenu() {
+            if (state.isSleeping) {
+                sfx.error();
+                showSpeech('Zzz... Ne le réveille pas.');
+                return;
+            }
+            currentScreen = 'care';
+            subMenuIndex = 0;
+
+            const options = [
+                { icon: '🤗', label: 'Caresser Shenron', desc: '+18 Bonheur & Flamme de joie', action: () => cuddleShenron() },
+                { icon: '⚡', label: 'Calmer Colère', desc: 'Apaise son aura capricieuse', action: () => calmShenron() }
+            ];
+
+            if (state.stage === 'adult') {
+                options.unshift({
+                    icon: '🌟',
+                    label: 'EXAUCER UN VŒU !',
+                    desc: 'Pouvoir du Shenron Légendaire',
+                    action: () => grantDragonWish()
+                });
+            }
+
+            renderSubMenu('POUVOIR DU DRAGON', options);
+        }
+
+        function cuddleShenron() {
+            closeOverlay();
+            sfx.happy();
+            vibrate(30);
+            state.happiness = Math.min(100, state.happiness + 18);
+            setTempExpression('fire', 2000);
+            spawnFloatingFx('🔥', 4);
+            showSpeech('Il crache une petite flamme de joie !');
+            saveState();
+            updateUI();
+        }
+
+        function calmShenron() {
+            closeOverlay();
+            if (state.hasTantrum) {
+                sfx.confirm();
+                vibrate(35);
+                state.hasTantrum = false;
+                state.happiness = Math.min(100, state.happiness + 10);
+                setTempExpression('happy', 1600);
+                showSpeech('Son aura s\'apaise immédiatement !');
+            } else {
+                sfx.blip();
+                showSpeech('Il est déjà parfaitement calme.');
+            }
+            saveState();
+            updateUI();
+        }
+
+        function grantDragonWish() {
+            closeOverlay();
+            sfx.summonShenron();
+            vibrate([80, 50, 120]);
+
+            const flash = document.getElementById('wishFlashOverlay');
+            flash.classList.remove('hidden');
+            flash.classList.add('wish-flash-active');
+
+            state.wishesGranted++;
+            state.coins += 150;
+            state.hunger = 100;
+            state.happiness = 100;
+            state.energy = 100;
+            state.health = 100;
+            checkEvolution(true);
+
+            setTimeout(() => {
+                flash.classList.add('hidden');
+                flash.classList.remove('wish-flash-active');
+                setTempExpression('happy', 2500);
+                spawnFloatingFx('🟡', 6);
+                showSpeech('TON VŒU EST EXAUCÉ ! +150 Zénis & Stats Max !', 3500);
+                saveState();
+                updateUI();
+            }, 2200);
+        }
+
+        // --- 6. MINI-JEUX MANGA (ATTRAPE LES DRAGON BALLS & DUEL DE KI) ---
+        function openGamesMenu() {
+            if (state.isSleeping) {
+                sfx.error();
+                showSpeech('Il dort ! Impossible de s\'entraîner.');
+                return;
+            }
+            if (state.energy < 15) {
+                sfx.error();
+                setTempExpression('yuck');
+                showSpeech('Pas assez d\'énergie ! Fais-le dormir ou mange.');
+                return;
+            }
+            currentScreen = 'games';
+            subMenuIndex = 0;
+            renderSubMenu('ENTRAÎNEMENT', [
+                { icon: '🟠', label: 'Attrape Dragon Balls', desc: 'Évite les rochers, gagne des Zénis !', action: () => startCatchBallsGame() },
+                { icon: '💥', label: 'Duel de Ki Saiyan', desc: 'Kamehameha vs Bouclier vs Téléport.', action: () => startKiDuelGame() }
+            ]);
+        }
+
+        // Mini-Jeu 1 : Attrape les Dragon Balls
+        let catchInterval = null;
+        let catchPlayerLane = 50; // 18, 50, 82
+        let catchItems = [];
+        let catchScore = 0;
+        let catchTimeLeft = 16;
+
+        function startCatchBallsGame() {
+            currentScreen = 'game_catch';
+            catchPlayerLane = 50;
+            catchItems = [];
+            catchScore = 0;
+            catchTimeLeft = 16;
+            sfx.confirm();
+
+            clearInterval(catchInterval);
+            catchInterval = setInterval(() => {
+                if (currentScreen !== 'game_catch') {
+                    clearInterval(catchInterval);
+                    return;
+                }
+                catchTimeLeft -= 0.25;
+                if (Math.random() < 0.48) {
+                    const lanes = [18, 50, 82];
+                    catchItems.push({
+                        x: lanes[Math.floor(Math.random() * lanes.length)],
+                        y: 10,
+                        isRock: Math.random() < 0.25
+                    });
+                }
+                catchItems.forEach(item => item.y += 14);
+                catchItems = catchItems.filter(item => {
+                    if (item.y >= 76 && item.y <= 94 && Math.abs(item.x - catchPlayerLane) < 15) {
+                        if (item.isRock) {
+                            sfx.error();
+                            vibrate(40);
+                            catchScore = Math.max(0, catchScore - 1);
+                        } else {
+                            sfx.radarPing();
+                            catchScore++;
+                        }
+                        return false;
+                    }
+                    return item.y < 105;
+                });
+
+                if (catchTimeLeft <= 0) {
+                    clearInterval(catchInterval);
+                    finishMiniGame(catchScore * 6, catchScore * 3);
+                } else {
+                    renderCatchBallsGame();
+                }
+            }, 250);
+
+            renderCatchBallsGame();
+        }
+
+        function moveCatchShenron(dir) {
+            sfx.blip();
+            if (dir === 'left') {
+                catchPlayerLane = catchPlayerLane === 82 ? 50 : 18;
+            } else {
+                catchPlayerLane = catchPlayerLane === 18 ? 50 : 82;
+            }
+            renderCatchBallsGame();
+        }
+
+        function renderCatchBallsGame() {
+            const ov = document.getElementById('viewOverlay');
+            ov.classList.remove('hidden');
+
+            const itemsHtml = catchItems.map(it => `
+                <div style="left:${it.x}%; top:${it.y}%; transform:translate(-50%,-50%)" class="absolute text-base">
+                    ${it.isRock ? '🪨' : '🟠'}
+                </div>
+            `).join('');
+
+            ov.innerHTML = `
+                <div class="flex justify-between items-center border-b border-emerald-400/40 pb-0.5 pixel-font text-sm font-bold text-yellow-300">
+                    <span>ATTRAPE DRAGON BALLS</span>
+                    <span>🟠${catchScore} | ⏱${Math.ceil(catchTimeLeft)}s</span>
+                </div>
+                <div class="relative flex-1 w-full overflow-hidden my-1 border border-emerald-400/30 rounded bg-emerald-950/50">
+                    ${itemsHtml}
+                    <div style="left:${catchPlayerLane}%; bottom:4px; transform:translateX(-50%)" class="absolute text-2xl transition-all duration-100">
+                        🐉
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onpointerdown="moveCatchShenron('left')" class="py-1 rounded border border-yellow-400 bg-emerald-900/80 pixel-font font-bold text-sm text-yellow-300 active:bg-yellow-400 active:text-slate-900">
+                        ◀ GAUCHE
+                    </button>
+                    <button onpointerdown="moveCatchShenron('right')" class="py-1 rounded border border-yellow-400 bg-emerald-900/80 pixel-font font-bold text-sm text-yellow-300 active:bg-yellow-400 active:text-slate-900">
+                        DROITE ▶
+                    </button>
+                </div>
+            `;
+        }
+
+        // Mini-Jeu 2 : Duel de Ki Saiyan (Pierre-Feuille-Ciseaux énergétique)
+        let duelRound = 1;
+        let duelWins = 0;
+        let duelResultText = 'Choisis ta technique de Ki !';
+        const KI_MOVES = [
+            { id: 'kame', icon: '🔵', name: 'Kameha', beats: 'tele' },
+            { id: 'shield', icon: '🛡️', name: 'Bouclier', beats: 'kame' },
+            { id: 'tele', icon: '⚡', name: 'Vitesse', beats: 'shield' }
+        ];
+
+        function startKiDuelGame() {
+            currentScreen = 'game_duel';
+            duelRound = 1;
+            duelWins = 0;
+            subMenuIndex = 0;
+            duelResultText = 'Choisis ta technique de Ki !';
+            renderKiDuelGame();
+        }
+
+        function renderKiDuelGame() {
+            const ov = document.getElementById('viewOverlay');
+            ov.classList.remove('hidden');
+
+            const btnsHtml = KI_MOVES.map((m, i) => `
+                <button onclick="playKiMove(${i})" class="py-1.5 px-1 rounded border pixel-font font-bold text-xs flex flex-col items-center ${subMenuIndex === i ? 'bg-yellow-400 text-slate-950 border-yellow-300' : 'border-emerald-400/50 bg-emerald-950/60 text-emerald-100'}">
+                    <span class="text-base">${m.icon}</span>
+                    <span>${m.name}</span>
+                </button>
+            `).join('');
+
+            ov.innerHTML = `
+                <div class="flex justify-between items-center border-b border-emerald-400/40 pb-1 pixel-font text-sm font-bold text-yellow-300">
+                    <span>DUEL DE KI</span>
+                    <span>Manche ${duelRound}/3 | 🏆 ${duelWins}</span>
+                </div>
+                <div class="flex-1 flex flex-col items-center justify-center text-center px-1">
+                    <span class="text-3xl mb-1">🐉⚡</span>
+                    <p class="pixel-font text-base font-bold text-emerald-100 leading-tight">${duelResultText}</p>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                    ${btnsHtml}
+                </div>
+            `;
+        }
+
+        function playKiMove(idx) {
+            const playerMove = KI_MOVES[idx];
+            const cpuMove = KI_MOVES[Math.floor(Math.random() * KI_MOVES.length)];
+
+            if (playerMove.id === cpuMove.id) {
+                sfx.blip();
+                duelResultText = `Égalité (${playerMove.icon} vs ${cpuMove.icon}) !`;
+            } else if (playerMove.beats === cpuMove.id) {
+                sfx.confirm();
+                vibrate(25);
+                duelWins++;
+                duelResultText = `Gagné ! ${playerMove.name} bat ${cpuMove.name} !`;
+            } else {
+                sfx.error();
+                duelResultText = `Perdu ! ${cpuMove.name} bat ${playerMove.name} !`;
+            }
+
+            renderKiDuelGame();
+
+            setTimeout(() => {
+                if (currentScreen !== 'game_duel') return;
+                if (duelRound < 3) {
+                    duelRound++;
+                    renderKiDuelGame();
+                } else {
+                    finishMiniGame(duelWins * 18, duelWins * 10);
+                }
+            }, 1100);
+        }
+
+        function finishMiniGame(zenisEarned, joyEarned) {
+            clearInterval(catchInterval);
+            closeOverlay();
+            state.coins += zenisEarned;
+            state.happiness = Math.min(100, state.happiness + Math.max(8, joyEarned));
+            state.energy = Math.max(0, state.energy - 12);
+            state.growthXp += 8;
+            sfx.happy();
+            vibrate([30, 50, 30]);
+            setTempExpression('fire', 2200);
+            spawnFloatingFx('🟡', 4);
+            showSpeech(`Entraînement fini ! +${zenisEarned} Zénis !`, 2600);
+            checkEvolution(false);
+            saveState();
+            updateUI();
+        }
+
+        // --- 7. SCOUTER (STATISTIQUES) & CAPSULE CORP (BOUTIQUE) ---
+        function openStatsScreen() {
+            currentScreen = 'stats';
+            const ov = document.getElementById('viewOverlay');
+            ov.classList.remove('hidden');
+
+            const stageNames = {
+                egg: 'Boule ★',
+                baby: 'Bébé Dragon',
+                young: 'Jeune Shenron',
+                adult: 'Shenron Légendaire'
+            };
+
+            // Prochain palier de croissance
+            let nextThreshold = 25;
+            if (state.stage === 'baby') nextThreshold = 120;
+            else if (state.stage === 'young') nextThreshold = 280;
+            else if (state.stage === 'adult') nextThreshold = 280;
+            const growthPct = state.stage === 'adult' ? 100 : Math.min(100, Math.round((state.growthXp / nextThreshold) * 100));
+
+            const makeBar = (label, icon, val) => `
+                <div class="flex flex-col gap-0.5">
+                    <div class="flex justify-between pixel-font text-xs font-bold leading-none">
+                        <span>${icon} ${label}</span>
+                        <span>${Math.round(val)}%</span>
+                    </div>
+                    <div class="stat-bar-bg">
+                        <div class="stat-bar-fill" style="width:${Math.round(val)}%"></div>
+                    </div>
+                </div>
+            `;
+
+            ov.innerHTML = `
+                <div class="flex justify-between items-center border-b border-emerald-400/40 pb-0.5 pixel-font text-sm font-bold text-yellow-300">
+                    <span>📟 SCOUTER KI</span>
+                    <span class="text-xs">${stageNames[state.stage]}</span>
+                </div>
+                <div class="flex justify-between pixel-font text-xs font-bold bg-emerald-950/70 border border-emerald-400/30 px-1.5 py-0.5 rounded text-amber-300">
+                    <span>Ki: ${state.powerLevel}</span>
+                    <span>Âge: ${Math.floor(state.ageMinutes)}m</span>
+                    <span>Vœux: ${state.wishesGranted}</span>
+                </div>
+                <div class="flex-1 flex flex-col justify-center gap-1.5 my-1">
+                    ${makeBar('Croissance (Manger)', '🐉', growthPct)}
+                    ${makeBar('Faim', '🍜', state.hunger)}
+                    ${makeBar('Bonheur', '🔥', state.happiness)}
+                    ${makeBar('Énergie', '⚡', state.energy)}
+                    ${makeBar('Propreté', '✨', state.hygiene)}
+                </div>
+                <div class="flex justify-between items-center pt-0.5">
+                    <button onclick="resetDragonPrompt()" class="pixel-font text-xs underline text-emerald-300">Nouvelle Boule ★</button>
+                    <button onclick="closeOverlay()" class="px-3 py-0.5 bg-yellow-400 text-slate-950 rounded pixel-font text-xs font-bold">Fermer (C)</button>
+                </div>
+            `;
+        }
+
+        let confirmResetStep = false;
+        function resetDragonPrompt() {
+            if (!confirmResetStep) {
+                confirmResetStep = true;
+                sfx.blip();
+                showSpeech('Appuie encore pour invoquer une nouvelle Boule ★ !', 2500);
+                setTimeout(() => { confirmResetStep = false; }, 3000);
+                return;
+            }
+            confirmResetStep = false;
+            const keepCoins = state.coins;
+            const keepShells = state.unlockedShells;
+            const keepAcc = state.unlockedAcc;
+            const keepTheme = state.shellTheme;
+            state = {
+                ...DEFAULT_STATE,
+                bornAt: Date.now(),
+                lastTick: Date.now(),
+                coins: keepCoins,
+                unlockedShells: keepShells,
+                unlockedAcc: keepAcc,
+                shellTheme: keepTheme
+            };
+            saveState();
+            closeOverlay();
+            sfx.summonShenron();
+            showSpeech('Une nouvelle Dragon Ball à 1 étoile apparaît !');
+            updateUI();
+        }
+
+        // Boutique Capsule Corp
+        let shopTab = 'acc';
+        function openShopScreen() {
+            currentScreen = 'shop';
+            subMenuIndex = 0;
+            renderShop();
+        }
+
+        function renderShop() {
+            const ov = document.getElementById('viewOverlay');
+            ov.classList.remove('hidden');
+
+            const items = shopTab === 'acc' ? ACCESSORIES : SHELL_THEMES;
+            const listHtml = items.map((item, idx) => {
+                const isUnlocked = shopTab === 'acc'
+                    ? state.unlockedAcc.includes(item.id)
+                    : state.unlockedShells.includes(item.id);
+                const isEquipped = shopTab === 'acc'
+                    ? state.equippedAcc === item.id
+                    : state.shellTheme === item.id;
+
+                let badge = `🟡${item.price}`;
+                if (isEquipped) badge = 'ÉQUIPÉ';
+                else if (isUnlocked) badge = 'METTRE';
+
+                return `
+                    <div onclick="buyOrEquipShopItem(${idx})" class="flex items-center justify-between px-2 py-1 rounded border cursor-pointer pixel-font text-xs font-bold ${subMenuIndex === idx ? 'bg-yellow-400 text-slate-950 border-yellow-300' : 'border-emerald-400/40 bg-emerald-950/50 text-emerald-100'}">
+                        <span>${item.icon || '📡'} ${item.name}</span>
+                        <span>${badge}</span>
+                    </div>
+                `;
+            }).join('');
+
+            ov.innerHTML = `
+                <div class="flex justify-between items-center border-b border-emerald-400/40 pb-0.5 pixel-font text-sm font-bold text-yellow-300">
+                    <span>💊 CAPSULE CORP</span>
+                    <span>🟡 ${state.coins} Z</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1 my-1">
+                    <button onclick="switchShopTab('acc')" class="py-0.5 rounded pixel-font text-xs font-bold border border-yellow-400/60 ${shopTab === 'acc' ? 'bg-yellow-400 text-slate-950' : 'text-yellow-300'}">Accessoires</button>
+                    <button onclick="switchShopTab('shell')" class="py-0.5 rounded pixel-font text-xs font-bold border border-yellow-400/60 ${shopTab === 'shell' ? 'bg-yellow-400 text-slate-950' : 'text-yellow-300'}">Boîtiers</button>
+                </div>
+                <div class="flex-1 flex flex-col gap-1 overflow-y-auto pr-0.5">
+                    ${listHtml}
+                </div>
+            `;
+        }
+
+        function switchShopTab(tab) {
+            sfx.blip();
+            shopTab = tab;
+            subMenuIndex = 0;
+            renderShop();
+        }
+
+        function buyOrEquipShopItem(idx) {
+            const items = shopTab === 'acc' ? ACCESSORIES : SHELL_THEMES;
+            const item = items[idx];
+            if (!item) return;
+
+            if (shopTab === 'acc') {
+                if (state.unlockedAcc.includes(item.id)) {
+                    state.equippedAcc = item.id;
+                    sfx.confirm();
+                } else if (state.coins >= item.price) {
+                    state.coins -= item.price;
+                    state.unlockedAcc.push(item.id);
+                    state.equippedAcc = item.id;
+                    sfx.happy();
+                    vibrate(30);
+                } else {
+                    sfx.error();
+                    showSpeech('Pas assez de Zénis ! Entraîne-toi !');
+                    return;
+                }
+            } else {
+                if (state.unlockedShells.includes(item.id)) {
+                    state.shellTheme = item.id;
+                    applyShellTheme();
+                    sfx.confirm();
+                } else if (state.coins >= item.price) {
+                    state.coins -= item.price;
+                    state.unlockedShells.push(item.id);
+                    state.shellTheme = item.id;
+                    applyShellTheme();
+                    sfx.happy();
+                    vibrate(30);
+                } else {
+                    sfx.error();
+                    showSpeech('Pas assez de Zénis !');
+                    return;
+                }
+            }
+            saveState();
+            renderShop();
+            updateUI();
+        }
+
+        function applyShellTheme() {
+            const theme = SHELL_THEMES.find(t => t.id === state.shellTheme) || SHELL_THEMES[0];
+            document.documentElement.style.setProperty('--shell-main', theme.main);
+            document.documentElement.style.setProperty('--shell-dark', theme.dark);
+            document.documentElement.style.setProperty('--shell-light', theme.light);
+        }
+
+        // Sous-menu générique
+        let currentSubOptions = [];
+        function renderSubMenu(title, options) {
+            currentSubOptions = options;
+            const ov = document.getElementById('viewOverlay');
+            ov.classList.remove('hidden');
+
+            const optsHtml = options.map((opt, i) => `
+                <div onclick="triggerSubOption(${i})" class="px-2 py-1.5 rounded border cursor-pointer transition ${subMenuIndex === i ? 'bg-yellow-400 text-slate-950 border-yellow-300' : 'border-emerald-400/40 bg-emerald-950/60 text-emerald-100'}">
+                    <div class="pixel-font text-sm font-bold leading-tight">${opt.icon} ${opt.label}</div>
+                    <div class="pixel-font text-xs opacity-85">${opt.desc}</div>
+                </div>
+            `).join('');
+
+            ov.innerHTML = `
+                <div class="flex justify-between items-center border-b border-emerald-400/40 pb-0.5 pixel-font text-sm font-bold text-yellow-300">
+                    <span>${title}</span>
+                    <span class="text-xs">C: Retour</span>
+                </div>
+                <div class="flex-1 flex flex-col justify-center gap-1.5 overflow-y-auto py-1">
+                    ${optsHtml}
+                </div>
+            `;
+        }
+
+        function triggerSubOption(i) {
+            if (currentSubOptions[i]) {
+                currentSubOptions[i].action();
+            }
+        }
+
+        function closeOverlay() {
+            clearInterval(catchInterval);
+            currentScreen = 'main';
+            document.getElementById('viewOverlay').classList.add('hidden');
+            updateMenuHighlight();
+        }
+
+        // --- 8. DESSIN MANGA DYNAMIQUE DE MINI SHENRON & VISAGE EXPRESSIF ---
+        function getMoodState() {
+            if (state.stage === 'egg') return 'egg';
+            if (state.isSleeping) return 'sleeping';
+            if (state.isSick) return 'sick';
+            if (state.hasTantrum) return 'angry';
+            if (tempExpression) return tempExpression;
+            if (state.hunger < 30) return 'hungry';
+            if (state.energy < 25) return 'tired';
+            if (state.hygiene < 30 || state.poops > 0) return 'dirty';
+            if (state.happiness >= 75) return 'happy';
+            if (state.happiness < 35) return 'sad';
+            return 'neutral';
+        }
+
+        function renderShenronSvg() {
+            const svg = document.getElementById('shenronSvg');
+            const mood = getMoodState();
+
+            // 1. STADE 0 : BOULE DE CRISTAL À 1 ÉTOILE
+            if (mood === 'egg') {
+                svg.setAttribute('class', 'w-full h-full overflow-visible anim-ball');
+                svg.innerHTML = `
+                    <defs>
+                        <radialGradient id="dbGrad" cx="35%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="#fef08a"/>
+                            <stop offset="35%" stop-color="#f59e0b"/>
+                            <stop offset="85%" stop-color="#d97706"/>
+                            <stop offset="100%" stop-color="#92400e"/>
+                        </radialGradient>
+                    </defs>
+                    <ellipse cx="80" cy="132" rx="34" ry="6" fill="#022c22" opacity="0.55"/>
+                    <circle cx="80" cy="78" r="46" fill="url(#dbGrad)" stroke="#78350f" stroke-width="3"/>
+                    <!-- Reflet brillant manga -->
+                    <ellipse cx="62" cy="56" rx="14" ry="8" transform="rotate(-28 62 56)" fill="#ffffff" opacity="0.65"/>
+                    <!-- Étoile rouge centrale -->
+                    <polygon points="80,62 84,73 96,73 86,80 90,91 80,84 70,91 74,80 64,73 76,73" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/>
+                `;
+                return;
+            }
+
+            // Animation selon l'humeur
+            let animClass = 'anim-dragon';
+            if (mood === 'sleeping') animClass = '';
+            if (mood === 'angry') animClass = 'anim-angry';
+            svg.setAttribute('class', `w-full h-full overflow-visible ${animClass}`);
+
+            // Palette Dragon Ball Shenron
+            const scaleGreen = '#16a34a';
+            const scaleDark = '#14532d';
+            const scaleLight = '#4ade80';
+            const bellyGold = '#facc15';
+            const hornTan = '#fef3c7';
+            const eyeRed = '#ef4444';
+
+            // Aura dorée énergétique (plus intense chez Jeune et Adulte ou quand heureux)
+            let auraSvg = '';
+            if (state.stage === 'adult' || state.stage === 'young' || mood === 'happy' || mood === 'fire') {
+                const auraColor = state.stage === 'adult' ? '#fde047' : '#34d399';
+                auraSvg = `
+                    <g class="anim-aura">
+                        <path d="M35 125 Q20 80 42 40 Q60 15 80 12 Q100 15 118 40 Q140 80 125 125 Z" fill="${auraColor}" opacity="0.22"/>
+                        <path d="M46 122 Q34 84 52 48 Q80 22 108 48 Q126 84 114 122 Z" fill="${auraColor}" opacity="0.28"/>
+                    </g>
+                `;
+            }
+
+            // Corps & Tête selon le stade d'évolution
+            let bodySvg = '';
+            let headY = 74;
+            let eyeY = 72;
+            let mouthY = 92;
+            let whiskerLen = 18;
+
+            if (state.stage === 'baby') {
+                // BÉBÉ DRAGON : Tout mignon, rondouillard, petites cornes, petite queue
+                headY = 78; eyeY = 76; mouthY = 95; whiskerLen = 16;
+                bodySvg = `
+                    <ellipse cx="80" cy="134" rx="30" ry="5" fill="#022c22" opacity="0.5"/>
+                    <!-- Petite queue -->
+                    <path d="M108 106 Q130 100 126 86 Q118 92 108 96" fill="${scaleGreen}" stroke="${scaleDark}" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Crête dorsale -->
+                    <polygon points="75,42 80,30 85,42" fill="#f59e0b" stroke="${scaleDark}" stroke-width="2"/>
+                    <!-- Petites cornes -->
+                    <polygon points="56,50 48,32 66,46" fill="${hornTan}" stroke="${scaleDark}" stroke-width="2.5" stroke-linejoin="round"/>
+                    <polygon points="104,50 112,32 94,46" fill="${hornTan}" stroke="${scaleDark}" stroke-width="2.5" stroke-linejoin="round"/>
+                    <!-- Corps rondouillard -->
+                    <path d="M44 88 C42 54, 58 44, 80 44 C102 44, 118 54, 116 88 C116 114, 102 124, 80 124 C58 124, 44 114, 44 88 Z"
+                          fill="${scaleGreen}" stroke="${scaleDark}" stroke-width="3.5"/>
+                    <!-- Ventre doré -->
+                    <path d="M58 104 Q80 98 102 104 Q98 122 80 122 Q62 122 58 104 Z" fill="${bellyGold}"/>
+                    <!-- Petites pattes -->
+                    <ellipse cx="62" cy="124" rx="9" ry="5" fill="${scaleGreen}" stroke="${scaleDark}" stroke-width="2.5"/>
+                    <ellipse cx="98" cy="124" rx="9" ry="5" fill="${scaleGreen}" stroke="${scaleDark}" stroke-width="2.5"/>
+                `;
+            } else if (state.stage === 'young') {
+                // JEUNE SHENRON : Corps qui serpente, cornes ramifiées, moustaches plus longues
+                headY = 66; eyeY = 64; mouthY = 83; whiskerLen = 26;
+                bodySvg = `
+                    <ellipse cx="80" cy="136" rx="34" ry="5" fill="#022c22" opacity="0.5"/>
+                    <!-- Corps serpentin arrière -->
+                    <path d="M106 94 C132 94, 136 122, 110 126 C88 129, 46 128, 36 112 C28 98, 42 86, 54 92"
+                          fill="none" stroke="${scaleDark}" stroke-width="18" stroke-linecap="round"/>
+                    <path d="M106 94 C132 94, 136 122, 110 126 C88 129, 46 128, 36 112 C28 98, 42 86, 54 92"
+                          fill="none" stroke="${scaleGreen}" stroke-width="12" stroke-linecap="round"/>
+                    <!-- Cornes développées -->
+                    <path d="M56 42 L42 18 L52 30 L56 20 L65 39 Z" fill="${hornTan}" stroke="${scaleDark}" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M104 42 L118 18 L108 30 L104 20 L95 39 Z" fill="${hornTan}" stroke="${scaleDark}" stroke-width="2.5" stroke-linejoin="round"/>
+                    <!-- Crête dorée -->
+                    <polygon points="73,36 80,20 87,36" fill="#f59e0b" stroke="${scaleDark}" stroke-width="2"/>
+                    <!-- Tête de dragon -->
+                    <path d="M44 72 C42 44, 58 35, 80 35 C102 35, 118 44, 116 72 C116 96, 102 106, 80 106 C58 106, 44 96, 44 72 Z"
+                          fill="${scaleGreen}" stroke="${scaleDark}" stroke-width="3.5"/>
+                    <!-- Griffes avant -->
+                    <path d="M54 104 L46 116 M58 106 L54 118" stroke="${hornTan}" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M106 104 L114 116 M102 106 L106 118" stroke="${hornTan}" stroke-width="3" stroke-linecap="round"/>
+                `;
+            } else {
+                // SHENRON LÉGENDAIRE (ADULTE) : Imposant, grands bois de cerf, anneaux de corps puissants, crinière dorée
+                headY = 62; eyeY = 60; mouthY = 80; whiskerLen = 34;
+                bodySvg = `
+                    <ellipse cx="80" cy="138" rx="40" ry="6" fill="#022c22" opacity="0.55"/>
+                    <!-- Anneaux du corps colossal -->
+                    <path d="M36 96 C14 96, 16 128, 48 128 L114 128 C144 128, 144 96, 118 96"
+                          fill="none" stroke="${scaleDark}" stroke-width="22" stroke-linecap="round"/>
+                    <path d="M36 96 C14 96, 16 128, 48 128 L114 128 C144 128, 144 96, 118 96"
+                          fill="none" stroke="${scaleGreen}" stroke-width="15" stroke-linecap="round"/>
+                    <path d="M46 128 L114 128" stroke="${bellyGold}" stroke-width="6" stroke-dasharray="6 4"/>
+                    <!-- Grands bois de cerf sacrés -->
+                    <path d="M55 38 L36 10 L48 24 L52 10 L62 28 L66 36 Z" fill="${hornTan}" stroke="${scaleDark}" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M105 38 L124 10 L112 24 L108 10 L98 28 L94 36 Z" fill="${hornTan}" stroke="${scaleDark}" stroke-width="2.5" stroke-linejoin="round"/>
+                    <!-- Crinière flamboyante -->
+                    <polygon points="68,34 80,14 92,34" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
+                    <!-- Tête majestueuse -->
+                    <path d="M40 70 C38 40, 56 32, 80 32 C104 32, 122 40, 120 70 C120 96, 104 106, 80 106 C56 106, 40 96, 40 70 Z"
+                          fill="${scaleGreen}" stroke="${scaleDark}" stroke-width="3.5"/>
+                    <!-- Écailles frontales -->
+                    <path d="M68 42 Q80 37 92 42" fill="none" stroke="${scaleLight}" stroke-width="2.5" stroke-linecap="round"/>
+                `;
+            }
+
+            // 2. YEUX MANGA PERÇANTS (Rouges/Dorés avec suivi du doigt et expressions)
+            const lx = Math.max(-4, Math.min(4, eyeLookX));
+            const ly = Math.max(-3, Math.min(3, eyeLookY));
+            let eyesSvg = '';
+
+            if (mood === 'sleeping' || mood === 'tired') {
+                eyesSvg = `
+                    <path d="M52 ${eyeY} Q60 ${eyeY + 6} 68 ${eyeY}" fill="none" stroke="${scaleDark}" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M92 ${eyeY} Q100 ${eyeY + 6} 108 ${eyeY}" fill="none" stroke="${scaleDark}" stroke-width="3.5" stroke-linecap="round"/>
+                `;
+            } else if (mood === 'happy' || mood === 'fire') {
+                // Yeux manga '^ ^' rayonnants
+                eyesSvg = `
+                    <path d="M52 ${eyeY + 2} Q60 ${eyeY - 7} 68 ${eyeY + 2}" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M92 ${eyeY + 2} Q100 ${eyeY - 7} 108 ${eyeY + 2}" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
+                `;
+            } else if (mood === 'sick' || mood === 'yuck') {
+                eyesSvg = `
+                    <path d="M54 ${eyeY - 5} L66 ${eyeY + 5} M66 ${eyeY - 5} L54 ${eyeY + 5}" stroke="#fef08a" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M94 ${eyeY - 5} L106 ${eyeY + 5} M106 ${eyeY - 5} L94 ${eyeY + 5}" stroke="#fef08a" stroke-width="3.5" stroke-linecap="round"/>
+                `;
+            } else if (isBlinking) {
+                eyesSvg = `
+                    <line x1="52" y1="${eyeY}" x2="68" y2="${eyeY}" stroke="${scaleDark}" stroke-width="3.5" stroke-linecap="round"/>
+                    <line x1="92" y1="${eyeY}" x2="108" y2="${eyeY}" stroke="${scaleDark}" stroke-width="3.5" stroke-linecap="round"/>
+                `;
+            } else {
+                // Grands yeux manga de Shenron (blanc + iris rouge ardent + pupille + reflet)
+                const brows = (mood === 'hungry' || mood === 'sad')
+                    ? `<line x1="50" y1="${eyeY - 7}" x2="67" y2="${eyeY - 11}" stroke="${scaleDark}" stroke-width="3" stroke-linecap="round"/>
+                       <line x1="110" y1="${eyeY - 7}" x2="93" y2="${eyeY - 11}" stroke="${scaleDark}" stroke-width="3" stroke-linecap="round"/>`
+                    : `<line x1="50" y1="${eyeY - 11}" x2="68" y2="${eyeY - 6}" stroke="${scaleDark}" stroke-width="3.5" stroke-linecap="round"/>
+                       <line x1="110" y1="${eyeY - 11}" x2="92" y2="${eyeY - 6}" stroke="${scaleDark}" stroke-width="3.5" stroke-linecap="round"/>`;
+
+                eyesSvg = `
+                    ${brows}
+                    <!-- Œil gauche -->
+                    <ellipse cx="60" cy="${eyeY}" rx="8.5" ry="7.5" fill="#fef9c3" stroke="${scaleDark}" stroke-width="2"/>
+                    <circle cx="${60 + lx}" cy="${eyeY + ly}" r="4.5" fill="${eyeRed}"/>
+                    <circle cx="${60 + lx}" cy="${eyeY + ly}" r="2" fill="#450a0a"/>
+                    <circle cx="${58 + lx}" cy="${eyeY - 2 + ly}" r="1.8" fill="#ffffff"/>
+                    <!-- Œil droit -->
+                    <ellipse cx="100" cy="${eyeY}" rx="8.5" ry="7.5" fill="#fef9c3" stroke="${scaleDark}" stroke-width="2"/>
+                    <circle cx="${100 + lx}" cy="${eyeY + ly}" r="4.5" fill="${eyeRed}"/>
+                    <circle cx="${100 + lx}" cy="${eyeY + ly}" r="2" fill="#450a0a"/>
+                    <circle cx="${98 + lx}" cy="${eyeY - 2 + ly}" r="1.8" fill="#ffffff"/>
+                `;
+            }
+
+            // 3. MOUSTACHES DE DRAGON ONDULANTES & NARINES
+            const whiskersSvg = `
+                <!-- Narines -->
+                <circle cx="74" cy="${mouthY - 9}" r="1.8" fill="${scaleDark}"/>
+                <circle cx="86" cy="${mouthY - 9}" r="1.8" fill="${scaleDark}"/>
+                <!-- Longues moustaches dorées/vertes ondulantes -->
+                <path d="M56 ${mouthY - 4} Q${40 - whiskerLen * 0.4} ${mouthY - 14} ${32 - whiskerLen * 0.5} ${mouthY + 4} T${22 - whiskerLen * 0.4} ${mouthY + 14}"
+                      fill="none" stroke="${bellyGold}" stroke-width="3" stroke-linecap="round"/>
+                <path d="M104 ${mouthY - 4} Q${120 + whiskerLen * 0.4} ${mouthY - 14} ${128 + whiskerLen * 0.5} ${mouthY + 4} T${138 + whiskerLen * 0.4} ${mouthY + 14}"
+                      fill="none" stroke="${bellyGold}" stroke-width="3" stroke-linecap="round"/>
+            `;
+
+            // 4. BOUCHE EXPRESSIVE (Crocs manga, flamme, bave de faim, bulle Zzz)
+            let mouthSvg = '';
+            if (mood === 'eating') {
+                // Grande gueule ouverte qui mâche avec petits crocs
+                mouthSvg = `
+                    <ellipse cx="80" cy="${mouthY + 2}" rx="12" ry="9" fill="#7f1d1d" stroke="${scaleDark}" stroke-width="2.5"/>
+                    <polygon points="72,${mouthY - 6} 75,${mouthY - 1} 78,${mouthY - 6}" fill="#ffffff"/>
+                    <polygon points="82,${mouthY - 6} 85,${mouthY - 1} 88,${mouthY - 6}" fill="#ffffff"/>
+                    <ellipse cx="80" cy="${mouthY + 7}" rx="6" ry="3" fill="#f87171"/>
+                `;
+            } else if (mood === 'fire') {
+                // Crache une petite flamme de joie !
+                mouthSvg = `
+                    <ellipse cx="80" cy="${mouthY + 1}" rx="8" ry="6" fill="#7f1d1d" stroke="${scaleDark}" stroke-width="2"/>
+                    <path d="M80 ${mouthY + 2} Q95 ${mouthY - 8} 112 ${mouthY - 2} Q100 ${mouthY + 12} 80 ${mouthY + 4} Z" fill="#f97316"/>
+                    <path d="M80 ${mouthY + 2} Q90 ${mouthY - 3} 100 ${mouthY} Q92 ${mouthY + 7} 80 ${mouthY + 3} Z" fill="#fde047"/>
+                `;
+            } else if (mood === 'hungry') {
+                // Yeux suppliants + petite goutte de bave manga
+                mouthSvg = `
+                    <path d="M68 ${mouthY + 4} Q80 ${mouthY - 3} 92 ${mouthY + 4}" fill="none" stroke="${scaleDark}" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M90 ${mouthY + 3} Q93 ${mouthY + 12} 90 ${mouthY + 15} Q87 ${mouthY + 12} 90 ${mouthY + 3} Z" fill="#7dd3fc"/>
+                `;
+            } else if (mood === 'sleeping') {
+                mouthSvg = `
+                    <circle cx="80" cy="${mouthY + 2}" r="4" fill="#7f1d1d"/>
+                    <!-- Bulle de sommeil manga -->
+                    <circle cx="92" cy="${mouthY + 5}" r="7" fill="#bae6fd" opacity="0.75" stroke="#38bdf8" stroke-width="1.5"/>
+                    <text x="110" y="34" font-family="VT323" font-size="20" font-weight="bold" fill="#fde047" class="zzz-1">Z</text>
+                    <text x="122" y="22" font-family="VT323" font-size="15" font-weight="bold" fill="#fde047" class="zzz-2">z</text>
+                `;
+            } else if (mood === 'happy') {
+                mouthSvg = `
+                    <path d="M66 ${mouthY - 2} Q80 ${mouthY + 12} 94 ${mouthY - 2} Z" fill="#991b1b" stroke="${scaleDark}" stroke-width="2"/>
+                    <polygon points="71,${mouthY - 1} 74,${mouthY + 3} 77,${mouthY - 1}" fill="#ffffff"/>
+                    <polygon points="83,${mouthY - 1} 86,${mouthY + 3} 89,${mouthY - 1}" fill="#ffffff"/>
+                `;
+            } else if (mood === 'angry' || mood === 'sad' || mood === 'sick') {
+                mouthSvg = `
+                    <path d="M66 ${mouthY + 5} Q80 ${mouthY - 4} 94 ${mouthY + 5}" fill="none" stroke="${scaleDark}" stroke-width="3" stroke-linecap="round"/>
+                    <polygon points="71,${mouthY + 3} 73,${mouthY - 1} 75,${mouthY + 2}" fill="#ffffff"/>
+                    <polygon points="85,${mouthY + 2} 87,${mouthY - 1} 89,${mouthY + 3}" fill="#ffffff"/>
+                `;
+            } else {
+                // Sourire confiant de dragon avec petits crocs
+                mouthSvg = `
+                    <path d="M67 ${mouthY} Q80 ${mouthY + 7} 93 ${mouthY}" fill="none" stroke="${scaleDark}" stroke-width="3" stroke-linecap="round"/>
+                    <polygon points="71,${mouthY + 1} 73,${mouthY + 5} 75,${mouthY + 2}" fill="#ffffff"/>
+                    <polygon points="85,${mouthY + 2} 87,${mouthY + 5} 89,${mouthY + 1}" fill="#ffffff"/>
+                `;
+            }
+
+            // 5. ACCESSOIRES DRAGON BALL ÉQUIPÉS
+            let accSvg = '';
+            if (state.equippedAcc === 'scouter' && mood !== 'sleeping') {
+                // Scouter Saiyan vert/rouge sur l'œil gauche
+                accSvg = `
+                    <rect x="48" y="${eyeY - 9}" width="23" height="17" rx="3" fill="#22c55e" fill-opacity="0.55" stroke="#f8fafc" stroke-width="2"/>
+                    <rect x="41" y="${eyeY - 6}" width="7" height="12" rx="2" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/>
+                    <line x1="52" y1="${eyeY - 4}" x2="66" y2="${eyeY - 4}" stroke="#fef08a" stroke-width="1"/>
+                `;
+            } else if (state.equippedAcc === 'roshi' && mood !== 'sleeping') {
+                // Lunettes de soleil de Tortue Géniale
+                accSvg = `
+                    <rect x="49" y="${eyeY - 7}" width="22" height="14" rx="3" fill="#1e293b" stroke="#dc2626" stroke-width="2.5"/>
+                    <rect x="89" y="${eyeY - 7}" width="22" height="14" rx="3" fill="#1e293b" stroke="#dc2626" stroke-width="2.5"/>
+                    <line x1="71" y1="${eyeY - 1}" x2="89" y2="${eyeY - 1}" stroke="#dc2626" stroke-width="3"/>
+                `;
+            } else if (state.equippedAcc === 'scarf') {
+                // Écharpe rouge héroïque
+                accSvg = `
+                    <path d="M52 ${mouthY + 11} Q80 ${mouthY + 17} 108 ${mouthY + 11} L105 ${mouthY + 19} Q80 ${mouthY + 24} 55 ${mouthY + 19} Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+                    <path d="M96 ${mouthY + 16} L112 ${mouthY + 32} L102 ${mouthY + 34} L90 ${mouthY + 18} Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+                `;
+            } else if (state.equippedAcc === 'halo') {
+                // Auréole dorée au-dessus de la tête
+                accSvg = `
+                    <ellipse cx="80" cy="14" rx="18" ry="5" fill="none" stroke="#fde047" stroke-width="3.5"/>
+                `;
+            }
+
+            svg.innerHTML = auraSvg + bodySvg + whiskersSvg + eyesSvg + mouthSvg + accSvg;
+        }
+
+        // --- 9. MISE À JOUR GLOBALE DE L'INTERFACE ---
+        function updateUI() {
+            const screen = document.getElementById('radarScreen');
+            const nightOv = document.getElementById('nightOverlay');
+            if (state.lightsOff) {
+                screen.classList.add('lights-off');
+                nightOv.classList.remove('hidden');
+            } else {
+                screen.classList.remove('lights-off');
+                nightOv.classList.add('hidden');
+            }
+
+            document.getElementById('hudCoins').textContent = `🟡 ${state.coins} Z`;
+            document.getElementById('hudPower').textContent = `⚡${state.powerLevel}`;
+
+            const stageLabels = {
+                egg: 'Boule ★',
+                baby: 'Bébé Dragon',
+                young: 'Jeune Shenron',
+                adult: 'Shenron Légendaire'
+            };
+            document.getElementById('stageHeaderBadge').textContent = stageLabels[state.stage];
+
+            // Affichage du palier de croissance
+            let nextXp = 25;
+            if (state.stage === 'baby') nextXp = 120;
+            else if (state.stage === 'young') nextXp = 280;
+            document.getElementById('growthHeaderBadge').textContent = state.stage === 'adult'
+                ? 'MAX ★'
+                : `Croiss. ${Math.min(100, Math.round((state.growthXp / nextXp) * 100))}%`;
+
+            const mood = getMoodState();
+            const moodLabels = {
+                egg: 'Dragon Ball',
+                sleeping: 'Dort Zzz',
+                sick: 'Épuisé !',
+                angry: 'Colère !',
+                hungry: 'Affamé !',
+                tired: 'Fatigué',
+                dirty: 'Sale',
+                happy: 'Puissant',
+                fire: 'Joyeux !',
+                eating: 'Miam !',
+                sad: 'Triste',
+                neutral: 'Calme'
+            };
+            document.getElementById('hudMoodText').textContent = moodLabels[mood] || 'Calme';
+
+            document.getElementById('sickBadge').classList.toggle('hidden', !state.isSick);
+            document.getElementById('attentionBadge').classList.toggle('hidden', !state.hasTantrum);
+
+            // Petits nuages de fumée au sol
+            const poopDiv = document.getElementById('poopContainer');
+            poopDiv.innerHTML = '';
+            for (let i = 0; i < state.poops; i++) {
+                const p = document.createElement('span');
+                p.textContent = '💨';
+                p.className = 'text-base animate-pulse';
+                poopDiv.appendChild(p);
+            }
+
+            updateMenuHighlight();
+            renderShenronSvg();
+        }
+
+        // --- 10. INTERACTIONS TACTILES & BOUTONS PHYSIQUES ---
+        const petZone = document.getElementById('petTouchZone');
+        petZone.addEventListener('pointerdown', (e) => {
+            if (currentScreen !== 'main') return;
+            const rect = petZone.getBoundingClientRect();
+            eyeLookX = ((e.clientX - rect.left) / rect.width - 0.5) * 9;
+            eyeLookY = ((e.clientY - rect.top) / rect.height - 0.5) * 7;
+
+            if (state.stage === 'egg') {
+                sfx.radarPing();
+                vibrate(20);
+                state.growthXp += 5;
+                spawnFloatingFx('✨', 2);
+                showSpeech('La Boule ★ brille sous ton doigt ! (+Croissance)', 1600);
+                checkEvolution(false);
+                saveState();
+                updateUI();
+                return;
+            }
+
+            if (state.isSleeping) {
+                sfx.blip();
+                showSpeech('Zzz... Il rêve des 7 Dragon Balls.');
+                return;
+            }
+
+            sfx.happy();
+            vibrate(20);
+            state.happiness = Math.min(100, state.happiness + 5);
+            setTempExpression('fire', 1300);
+            spawnFloatingFx('🔥', 2);
+            saveState();
+            updateUI();
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (currentScreen !== 'main' || state.isSleeping) return;
+            const rect = petZone.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            eyeLookX = Math.max(-4, Math.min(4, (e.clientX - centerX) / 35));
+            eyeLookY = Math.max(-3, Math.min(3, (e.clientY - centerY) / 35));
+            renderShenronSvg();
+        });
+
+        // Bouton supérieur du Dragon Radar
+        document.getElementById('topRadarClicker').addEventListener('click', () => {
+            sfx.radarPing();
+            vibrate(25);
+            spawnFloatingFx('📡', 2);
+            showSpeech('Signal Dragon Ball détecté !', 1500);
+        });
+
+        // Bouton A : Naviguer
+        document.getElementById('hwBtnLeft').addEventListener('click', () => {
+            sfx.blip();
+            vibrate(15);
+            if (currentScreen === 'main') {
+                selectedMenuIndex = (selectedMenuIndex + 1) % 8;
+                updateMenuHighlight();
+            } else if (['feed', 'games', 'care'].includes(currentScreen)) {
+                subMenuIndex = (subMenuIndex + 1) % currentSubOptions.length;
+                if (currentScreen === 'feed') renderSubMenu('FESTIN SAIYAN', currentSubOptions);
+                if (currentScreen === 'games') renderSubMenu('ENTRAÎNEMENT', currentSubOptions);
+                if (currentScreen === 'care') renderSubMenu('POUVOIR DU DRAGON', currentSubOptions);
+            } else if (currentScreen === 'shop') {
+                const items = shopTab === 'acc' ? ACCESSORIES : SHELL_THEMES;
+                subMenuIndex = (subMenuIndex + 1) % items.length;
+                renderShop();
+            } else if (currentScreen === 'game_duel') {
+                subMenuIndex = (subMenuIndex + 1) % 3;
+                renderKiDuelGame();
+            } else if (currentScreen === 'game_catch') {
+                moveCatchShenron('left');
+            }
+        });
+
+        // Bouton B : Valider
+        document.getElementById('hwBtnMiddle').addEventListener('click', () => {
+            vibrate(20);
+            if (currentScreen === 'main') {
+                sfx.confirm();
+                executeMenuAction(selectedMenuIndex);
+            } else if (['feed', 'games', 'care'].includes(currentScreen)) {
+                triggerSubOption(subMenuIndex);
+            } else if (currentScreen === 'shop') {
+                buyOrEquipShopItem(subMenuIndex);
+            } else if (currentScreen === 'game_duel') {
+                playKiMove(subMenuIndex);
+            } else if (currentScreen === 'game_catch') {
+                moveCatchShenron('right');
+            } else if (currentScreen === 'stats') {
+                sfx.cancel();
+                closeOverlay();
+            }
+        });
+
+        // Bouton C : Retour
+        document.getElementById('hwBtnRight').addEventListener('click', () => {
+            sfx.cancel();
+            vibrate(15);
+            if (currentScreen !== 'main') {
+                closeOverlay();
+            } else {
+                selectedMenuIndex = (selectedMenuIndex + 7) % 8;
+                updateMenuHighlight();
+            }
+        });
+
+        // Son & Aide
+        document.getElementById('btnSound').addEventListener('click', () => {
+            sfx.muted = !sfx.muted;
+            document.getElementById('soundIcon').textContent = sfx.muted ? '🔇' : '🔊';
+            if (!sfx.muted) sfx.confirm();
+        });
+
+        function toggleHelp(show) {
+            sfx.blip();
+            document.getElementById('helpModal').classList.toggle('hidden', !show);
+        }
+        document.getElementById('btnHelp').addEventListener('click', () => toggleHelp(true));
+
+        // --- 11. BOUCLES DE VIE & CLIGNEMENT DES YEUX ---
+        setInterval(() => {
+            if (state.stage !== 'egg' && !state.isSleeping) {
+                isBlinking = true;
+                renderShenronSvg();
+                setTimeout(() => {
+                    isBlinking = false;
+                    renderShenronSvg();
+                }, 150);
+
+                if (Math.random() < 0.4) {
+                    eyeLookX = (Math.random() - 0.5) * 4;
+                    eyeLookY = (Math.random() - 0.5) * 2;
+                }
+            }
+        }, 3100);
+
+        setInterval(() => {
+            simulateElapsedSeconds(5, false);
+            saveState();
+            updateUI();
+            if (currentScreen === 'stats') openStatsScreen();
+        }, 5000);
+
+        // Initialisation
+        applyShellTheme();
+        updateUI();
+    </script>
+</body>
+</html>
+```
